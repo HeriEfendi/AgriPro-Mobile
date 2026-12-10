@@ -63,5 +63,19 @@ export async function shareKnowledgeItem(item) {
     }
   }
 
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.className = 'fixed opacity-0 pointer-events-none';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const copied = document.execCommand('copy');
+    textarea.remove();
+    if (copied) return { status: 'copied', message: 'Teks panduan disalin ke clipboard!' };
+  } catch (e) {
+    console.warn('Legacy clipboard fallback failed:', e);
+  }
+
   return { status: 'failed', message: 'Perangkat tidak mendukung fitur berbagi.' };
 }

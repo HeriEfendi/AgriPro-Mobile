@@ -178,7 +178,7 @@
               <p class="text-[11px] text-slate-400">{{ currentMonthYear }}</p>
             </div>
             <span class="text-xs font-bold text-brand-600 bg-brand-50 px-2.5 py-1 rounded-full">
-              Tgl {{ selectedDate }}
+              {{ selectedDateLabel }}
             </span>
           </div>
 
@@ -186,11 +186,11 @@
           <div class="flex gap-2 justify-between overflow-x-auto no-scrollbar py-1">
             <button
               v-for="d in dateStrip"
-              :key="d.date"
-              @click="onSelectDate(d.date)"
+              :key="d.isoDate"
+              @click="onSelectDate(d.isoDate)"
               type="button"
               class="flex flex-col items-center justify-center w-12 py-2.5 rounded-2xl transition-all duration-200 cursor-pointer"
-              :class="selectedDate === d.date ? 'bg-brand-600 text-white shadow-soft scale-105 font-bold' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'"
+              :class="selectedDate === d.isoDate ? 'bg-brand-600 text-white shadow-soft scale-105 font-bold' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'"
             >
               <span class="text-sm leading-none font-bold">{{ d.date }}</span>
               <span class="text-[10px] mt-1 leading-none opacity-80">{{ d.day }}</span>
@@ -198,6 +198,10 @@
           </div>
 
           <!-- Dynamic Checklist Items -->
+          <div class="flex gap-2">
+            <input v-model="newTaskTitle" class="input-field flex-1" placeholder="Tambah agenda lapangan..." @keyup.enter="addTask" />
+            <button class="btn-brand !w-auto px-4" @click="addTask">Tambah</button>
+          </div>
           <div class="space-y-2.5 pt-2">
             <div
               v-for="(task, idx) in activeAgendaTasks"
@@ -233,8 +237,21 @@
                   {{ task.desc }}
                 </p>
               </div>
+              <button class="text-xs text-rose-500" aria-label="Hapus agenda" @click="removeTask(task.id)">Hapus</button>
             </div>
           </div>
+          <p v-if="activeAgendaTasks.length === 0" class="text-center text-xs text-slate-400">Belum ada agenda pada tanggal ini.</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-3xl border border-slate-100 shadow-card space-y-3">
+          <h2 class="text-sm font-bold text-slate-900">Cadangan Lokal Antar Perangkat</h2>
+          <p class="text-xs text-slate-500">Ekspor file backup untuk dipindahkan, lalu impor di perangkat tujuan. Tidak memakai cloud.</p>
+          <div class="flex gap-2">
+            <button class="btn-brand" @click="exportLocalBackup">Ekspor Backup</button>
+            <button class="btn-secondary" @click="backupInput?.click()">Impor Backup</button>
+            <input ref="backupInput" type="file" accept="application/json,.json" class="hidden" @change="importLocalBackup" />
+          </div>
+          <p v-if="backupMessage" class="text-xs" :class="backupError ? 'text-rose-600' : 'text-emerald-700'">{{ backupMessage }}</p>
         </div>
 
       </div>
@@ -248,8 +265,9 @@ import { useRouter } from 'vue-router';
 import { IonPage, IonContent } from '@ionic/vue';
 import AppHeader from '@/components/AppHeader.vue';
 import { useProfileStore } from '@/stores/useProfileStore';
-import { getAllCropSchedules, getAllWaterLogs, getAllBreedingLogs } from '@/services/db';
+import { getAllCropSchedules, getAllWaterLogs, getAllBreedingLogs, getDashboardTasks, addDashboardTask, updateDashboardTask, deleteDashboardTask } from '@/services/db';
 import { triggerHapticImpact, triggerHapticSuccess } from '@/utils/haptics';
+import { createLocalBackup, downloadBackup, restoreLocalBackup } from '@/services/backupService';
 
 const router = useRouter();
 const profileStore = useProfileStore();
@@ -259,9 +277,50 @@ const popularChips = ['Padi', 'Cabai', 'pH Kolam', 'Ransum CP 16%', 'Jahe Merah'
 
 const currentDate = new Date();
 const currentMonthYear = currentDate.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
-const todayNum = currentDate.getDate();
+const toDateKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+const selectedDate = ref(toDateKey(currentDate));
+const selectedDateLabel = computed(() => new Date(`${selectedDate.value}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }));
+const newTaskTitle = ref('');
+const activeAgendaTasks = ref([]);
+const backupInput = ref(null);
+const backupMessage = ref('');
+const backupError = ref(false);
 
-const selectedDate = ref(todayNum);
+async function exportLocalBackup() {
+  try {
+    downloadBackup(await createLocalBackup());
+    backupError.value = false;
+    backupMessage.value = 'Backup lokal berhasil dibuat.';
+  } catch {
+    backupError.value = true;
+    backupMessage.value = 'Backup gagal dibuat.';
+  }
+}
+
+async function importLocalBackup(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  if (!window.confirm('Impor backup akan mengganti seluruh data AgriPro lokal di perangkat ini. Lanjutkan?')) {
+    event.target.value = '';
+    return;
+  }
+  try {
+    await restoreLocalBackup(JSON.parse(await file.text()));
+    await loadDashboardData();
+    await loadAgendaTasks();
+    backupError.value = false;
+    backupMessage.value = 'Backup dipulihkan. Data lokal perangkat ini telah diganti.';
+  } catch (error) {
+    backupError.value = true;
+    backupMessage.value = error.message || 'Backup tidak dapat dipulihkan.';
+  } finally {
+    event.target.value = '';
+  }
+}
+
+async function loadAgendaTasks() {
+  activeAgendaTasks.value = await getDashboardTasks(selectedDate.value);
+}
 
 // Live Dexie stats
 const cropCount = ref(0);
@@ -305,47 +364,17 @@ const dynamicHeroStatus = computed(() => {
   }
 });
 
-// Interactive Tasks
-const agendaTasks = ref([
-  {
-    id: 1,
-    title: '🌿 Semprot Fungisida Mankozeb',
-    desc: 'Dosis 16L Tangki (2 g/L) pada daun tanaman sebelum terik matahari.',
-    time: '08.00',
-    done: false,
-    bgClass: 'bg-emerald-50/70 border-emerald-100/90',
-    titleClass: 'text-emerald-900',
-    descClass: 'text-emerald-700',
-    badgeClass: 'bg-emerald-100 text-emerald-800'
-  },
-  {
-    id: 2,
-    title: '💧 Cek Salinitas & DO Kolam',
-    desc: 'Pengukuran pH harian dan sirkulasi aerasi kincir air tambak.',
-    time: '11.00',
-    done: false,
-    bgClass: 'bg-sky-50/70 border-sky-100/90',
-    titleClass: 'text-sky-900',
-    descClass: 'text-sky-700',
-    badgeClass: 'bg-sky-100 text-sky-800'
-  },
-  {
-    id: 3,
-    title: '🌾 Ransum Pakan Sesi Sore',
-    desc: 'Pemberian konsentrat formula Pearson Square untuk ternak.',
-    time: '16.00',
-    done: false,
-    bgClass: 'bg-amber-50/70 border-amber-100/90',
-    titleClass: 'text-amber-900',
-    descClass: 'text-amber-700',
-    badgeClass: 'bg-amber-100 text-amber-800'
-  }
-]);
+async function addTask() {
+  const title = newTaskTitle.value.trim();
+  if (!title) return;
+  await addDashboardTask({ task_date: selectedDate.value, title });
+  newTaskTitle.value = '';
+  await loadAgendaTasks();
+}
 
-const activeAgendaTasks = computed(() => agendaTasks.value);
-
-function toggleTask(task) {
+async function toggleTask(task) {
   task.done = !task.done;
+  await updateDashboardTask(task.id, { done: task.done });
   if (task.done) {
     triggerHapticSuccess();
   } else {
@@ -353,9 +382,15 @@ function toggleTask(task) {
   }
 }
 
+async function removeTask(id) {
+  await deleteDashboardTask(id);
+  await loadAgendaTasks();
+}
+
 function onSelectDate(date) {
   triggerHapticImpact();
   selectedDate.value = date;
+  loadAgendaTasks();
 }
 
 // Generate 5-day calendar strip
@@ -365,10 +400,7 @@ const dateStrip = computed(() => {
   for (let i = -1; i <= 3; i++) {
     const d = new Date();
     d.setDate(currentDate.getDate() + i);
-    list.push({
-      date: d.getDate(),
-      day: dayNames[d.getDay()]
-    });
+    list.push({ isoDate: toDateKey(d), date: d.getDate(), day: dayNames[d.getDay()] });
   }
   return list;
 });
@@ -387,5 +419,6 @@ function searchByChip(chip) {
 
 onMounted(() => {
   loadDashboardData();
+  loadAgendaTasks();
 });
 </script>

@@ -47,7 +47,7 @@ const chartData = computed(() => {
       }
     }
     return `Log ${idx + 1}`;
-  }) : ['Hari 1', 'Hari 2', 'Hari 3', 'Hari 4', 'Hari 5'];
+  }) : [];
 
   const phData = orderedLogs.map(l => l.ph);
   const tempData = orderedLogs.map(l => l.temp);
@@ -58,7 +58,7 @@ const chartData = computed(() => {
     datasets: [
       {
         label: 'pH Air',
-        data: phData.length ? phData : [7.2, 7.5, 6.8, 7.4, 7.6],
+        data: phData,
         borderColor: '#0284c7',
         backgroundColor: 'rgba(2, 132, 199, 0.1)',
         fill: false,
@@ -66,7 +66,7 @@ const chartData = computed(() => {
       },
       {
         label: 'Suhu (°C)',
-        data: tempData.length ? tempData : [28.5, 29.0, 28.2, 29.5, 28.8],
+        data: tempData,
         borderColor: '#f59e0b',
         backgroundColor: 'rgba(245, 158, 11, 0.1)',
         fill: false,
@@ -74,7 +74,7 @@ const chartData = computed(() => {
       },
       {
         label: 'DO (mg/L)',
-        data: doData.length ? doData : [5.2, 4.8, 5.5, 5.1, 4.9],
+        data: doData,
         borderColor: '#16a34a',
         backgroundColor: 'rgba(22, 163, 74, 0.1)',
         fill: false,

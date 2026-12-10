@@ -12,6 +12,9 @@
           <ion-segment-button value="breeding">
             <ion-label class="text-xs font-bold">Breeding & IB</ion-label>
           </ion-segment-button>
+          <ion-segment-button value="vaccine">
+            <ion-label class="text-xs font-bold">Jadwal Vaksin</ion-label>
+          </ion-segment-button>
         </ion-segment>
 
         <!-- Segment 1: Feed Blender (Pearson Square Formulasi Ransum) -->
@@ -98,7 +101,7 @@
         </div>
 
         <!-- Segment 2: Breeding & Vaccine Calendar -->
-        <div v-else class="space-y-4">
+        <div v-else-if="selectedSegment === 'breeding'" class="space-y-4">
           <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-card space-y-4">
             <div class="flex items-center gap-2.5">
               <div class="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
@@ -150,6 +153,7 @@
             <button @click="saveBreedingLog" class="btn-tertiary">
               <span>💾</span> Simpan Jadwal IB & Pasang Notifikasi
             </button>
+            <p v-if="notificationMessage" class="text-[11px] text-amber-700">{{ notificationMessage }}</p>
           </div>
 
           <!-- History Table from Dexie -->
@@ -178,6 +182,30 @@
           </div>
         </div>
 
+        <div v-else class="space-y-4">
+          <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-card space-y-4">
+            <h3 class="font-bold text-slate-900 text-sm">Tambah Jadwal Vaksin</h3>
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div><label class="label-field">Nomor tag ternak</label><input v-model="vaccineTag" class="input-field" placeholder="Sapi-01" /></div>
+              <div><label class="label-field">Nama vaksin</label><input v-model="vaccineName" class="input-field" placeholder="Vaksin PMK" /></div>
+              <div class="col-span-2"><label class="label-field">Tanggal jadwal</label><input v-model="vaccineDate" type="date" class="input-field" /></div>
+            </div>
+            <p v-if="vaccineError" class="text-xs text-rose-600">{{ vaccineError }}</p>
+            <button class="btn-tertiary" @click="saveVaccineSchedule">Simpan & Pasang Pengingat</button>
+            <p v-if="vaccineNotificationMessage" class="text-[11px] text-amber-700">{{ vaccineNotificationMessage }}</p>
+          </div>
+          <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-card space-y-3">
+            <h4 class="font-bold text-slate-900 text-xs">Jadwal Vaksin</h4>
+            <div v-if="vaccineList.length" class="space-y-2">
+              <div v-for="item in vaccineList" :key="item.id" class="flex justify-between items-center p-3 bg-amber-50 rounded-xl text-xs">
+                <span><b>{{ item.animal_tag }}</b> · {{ item.vaccine_name }} · {{ item.due_date }}</span>
+                <button class="btn-danger" @click="removeVaccineSchedule(item.id)">Hapus</button>
+              </div>
+            </div>
+            <p v-else class="text-xs text-slate-400 text-center">Belum ada jadwal vaksin.</p>
+          </div>
+        </div>
+
       </div>
     </ion-content>
   </ion-page>
@@ -189,8 +217,8 @@ import { IonPage, IonContent, IonSegment, IonSegmentButton, IonLabel } from '@io
 import AppHeader from '@/components/AppHeader.vue';
 
 import { calculatePearsonSquare } from '@/utils/calculators/feedBlenderCalc';
-import { addBreedingLog, getAllBreedingLogs, deleteBreedingLog } from '@/services/db';
-import { scheduleNotification } from '@/services/notificationService';
+import { addBreedingLog, getAllBreedingLogs, deleteBreedingLog, addVaccineSchedule, getAllVaccineSchedules, deleteVaccineSchedule } from '@/services/db';
+import { scheduleNotification, cancelNotification } from '@/services/notificationService';
 import { triggerHapticImpact, triggerHapticSuccess } from '@/utils/haptics';
 
 const selectedSegment = ref('blender');
@@ -241,6 +269,13 @@ const animalType = ref('sapi');
 const ibDate = ref(new Date().toISOString().substring(0, 10));
 const breedingList = ref([]);
 const formError = ref('');
+const vaccineTag = ref('');
+const vaccineName = ref('');
+const vaccineDate = ref(new Date().toISOString().slice(0, 10));
+const vaccineError = ref('');
+const vaccineList = ref([]);
+const notificationMessage = ref('');
+const vaccineNotificationMessage = ref('');
 
 const gestationMap = {
   sapi: 283,
@@ -292,23 +327,48 @@ async function saveBreedingLog() {
 
   // Schedule notification for accurate birth date
   const targetDate = new Date(expectedBirthDate.value);
-  await scheduleNotification({
-    id: newId,
+  const notificationScheduled = await scheduleNotification({
+    id: newId + 2000000,
     title: `🐄 Pengingat Perkiraan Lahir ${animalTag.value}`,
     body: `Ternak ${animalTag.value} diperkirakan melahirkan pada ${expectedBirthDate.value}. Siapkan kandang kelahiran!`,
     scheduleDate: targetDate
   });
+  notificationMessage.value = notificationScheduled ? 'Pengingat kelahiran berhasil dijadwalkan.' : 'Catatan tersimpan, tetapi pengingat tidak aktif. Periksa izin notifikasi dan tanggal.';
 
   await loadBreedingLogs();
 }
 
 async function removeBreedingLog(id) {
   await triggerHapticImpact();
+  await cancelNotification(id + 2000000);
   await deleteBreedingLog(id);
   await loadBreedingLogs();
 }
 
+async function loadVaccineSchedules() {
+  vaccineList.value = await getAllVaccineSchedules();
+}
+
+async function saveVaccineSchedule() {
+  if (!vaccineTag.value.trim() || !vaccineName.value.trim() || !vaccineDate.value) {
+    vaccineError.value = 'Tag ternak, nama vaksin, dan tanggal wajib diisi.';
+    return;
+  }
+  vaccineError.value = '';
+  const id = await addVaccineSchedule({ animal_tag: vaccineTag.value.trim(), vaccine_name: vaccineName.value.trim(), due_date: vaccineDate.value });
+  const notificationScheduled = await scheduleNotification({ id: id + 3000000, title: `Pengingat vaksin ${vaccineTag.value}`, body: `${vaccineName.value} dijadwalkan pada ${vaccineDate.value}.`, scheduleDate: new Date(`${vaccineDate.value}T09:00:00`) });
+  vaccineNotificationMessage.value = notificationScheduled ? 'Pengingat vaksin berhasil dijadwalkan.' : 'Jadwal tersimpan, tetapi pengingat tidak aktif. Periksa izin notifikasi dan tanggal.';
+  await loadVaccineSchedules();
+}
+
+async function removeVaccineSchedule(id) {
+  await cancelNotification(id + 3000000);
+  await deleteVaccineSchedule(id);
+  await loadVaccineSchedules();
+}
+
 onMounted(() => {
   loadBreedingLogs();
+  loadVaccineSchedules();
 });
 </script>

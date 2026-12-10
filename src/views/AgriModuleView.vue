@@ -231,6 +231,7 @@
             <button @click="saveSchedule" class="btn-brand">
               <span>💾</span> Simpan Jadwal & Pasang Notifikasi WTH
             </button>
+            <p v-if="notificationMessage" class="text-[11px] text-amber-700">{{ notificationMessage }}</p>
           </div>
 
           <!-- List Jadwal Tanam dari Dexie -->
@@ -271,7 +272,7 @@ import AppHeader from '@/components/AppHeader.vue';
 
 import { calculateTankDose, calculatePlantPopulation, checkChemicalCompatibility } from '@/utils/calculators/agriMixCalc';
 import { addCropSchedule, getAllCropSchedules, deleteCropSchedule } from '@/services/db';
-import { scheduleNotification } from '@/services/notificationService';
+import { scheduleNotification, cancelNotification } from '@/services/notificationService';
 import { triggerHapticImpact, triggerHapticSuccess } from '@/utils/haptics';
 
 const selectedSegment = ref('agrimix');
@@ -351,6 +352,7 @@ const plantDate = ref(new Date().toISOString().substring(0, 10));
 const wthDays = ref(14);
 const scheduleList = ref([]);
 const scheduleError = ref('');
+const notificationMessage = ref('');
 
 async function loadSchedules() {
   scheduleList.value = await getAllCropSchedules();
@@ -383,21 +385,23 @@ async function saveSchedule() {
 
   // Calculate accurate target WTH date
   const [py, pm, pd] = (plantDate.value || new Date().toISOString().substring(0, 10)).split('-').map(Number);
-  const targetDate = new Date(py, pm - 1, pd);
+  const targetDate = new Date(py, pm - 1, pd, 9);
   targetDate.setDate(targetDate.getDate() + (Number(wthDays.value) || 14));
 
-  await scheduleNotification({
-    id: newId,
+  const notificationScheduled = await scheduleNotification({
+    id: newId + 1000000,
     title: `⚠️ Pengingat WTH ${cropName.value}`,
     body: `Masa Waktu Henti Hama (WTH) ${wthDays.value} hari telah selesai. Tanaman siap dipanen dengan aman!`,
     scheduleDate: targetDate
   });
+  notificationMessage.value = notificationScheduled ? 'Pengingat lokal berhasil dijadwalkan.' : 'Jadwal tersimpan, tetapi pengingat tidak aktif. Periksa izin notifikasi dan tanggal WTH.';
 
   await loadSchedules();
 }
 
 async function removeSchedule(id) {
   await triggerHapticImpact();
+  await cancelNotification(id + 1000000);
   await deleteCropSchedule(id);
   await loadSchedules();
 }

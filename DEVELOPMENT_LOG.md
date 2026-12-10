@@ -15,8 +15,46 @@ Dokumen ini adalah sumber ringkas untuk memantau arah pengembangan, keputusan, d
 | Area | Status | Catatan |
 | --- | --- | --- |
 | Konteks dokumentasi | Tercatat | Membaca `AGENTS.md` dan `README.md`; keduanya adalah file Markdown yang ditemukan di repositori saat catatan ini dibuat. |
-| Implementasi fitur | Belum diaudit | Catatan ini tidak menganggap fitur README sudah selesai atau memeriksa kode sumber. |
+| Inventaris fitur | Audit kode awal | Status di bawah berdasarkan pemeriksaan sumber; bukan hasil uji runtime. |
 | Rencana pengembangan | Belum ditetapkan | Tambahkan setelah rencana disepakati dalam diskusi; hindari mengubah ide sementara menjadi komitmen. |
+
+## Checklist fitur aplikasi
+
+Daftar ini merangkum fitur README dan fitur nyata yang ditemukan di kode. Gunakan status `✅ Selesai di kode`, `🟡 Sebagian / belum lengkap`, `⬜ Belum ditemukan`, dan `❔ Belum diverifikasi`. Checklist bukan jaminan bebas bug: fitur perlu uji penggunaan untuk dinyatakan berjalan dengan baik.
+
+| Cek | Modul | Fitur | Status | Catatan / bukti |
+| --- | --- | --- | --- | --- |
+| [x] | Core | Navigasi Dashboard, Agri, Aqua, Livestock, dan Library | ✅ Selesai di kode | Route tersedia di `src/router/index.js`, tab di `src/components/AppTabBar.vue`. |
+| [x] | Core | Profil peran Tani, Tambak, Ternak tersimpan lokal | ✅ Selesai di kode | Pinia + Dexie di `src/stores/useProfileStore.js`; seeding profil awal di `src/services/seedService.js`. |
+| [x] | Core | Edit nama pengguna/lahan dan avatar | ✅ Selesai di kode | Form dan pilihan avatar di `src/components/ProfileEditModal.vue`. |
+| [x] | Core | Konverter Ubin, Bahu, Gembor, Sendok, ppm | ✅ Selesai di kode | Modal dan kalkulasi tersedia di `src/components/UnitConverterModal.vue`, `src/utils/calculators/unitConverter.js`. |
+| [x] | Core | Haptic feedback | ✅ Selesai di kode | Helper Capacitor dengan fallback di `src/utils/haptics.js`. Perlu uji di perangkat. |
+| [x] | Core | Dashboard ringkasan data, agenda lokal per tanggal, dan pencarian cepat ke Library | ✅ Selesai di kode | Agenda sekarang dapat ditambah, ditandai selesai, dihapus, serta disimpan di Dexie. |
+| [x] | Agri | Kalkulator dosis racik tangki AgriMix | ✅ Selesai di kode | Fungsi kalkulasi dan UI ditemukan di `src/utils/calculators/agriMixCalc.js`, `src/views/AgriModuleView.vue`. |
+| [x] | Agri | Preset dosis dan isian bahan racikan | ✅ Selesai di kode | Preset tersedia di tampilan AgriMix. |
+| [x] | Agri | Cek kompatibilitas dua bahan aktif | ✅ Selesai di kode | Input manual/pilihan bahan aktif, status matriks, dan peringatan kombinasi yang belum terdaftar tersedia. Matriks memiliki pasangan terbatas; hasil bukan pengganti label produk/jar test. |
+| [x] | Agri | Kalkulator populasi dan kebutuhan benih + margin cadangan | ✅ Selesai di kode | `calculatePlantPopulation` menghitung populasi dan cadangan 10%; UI tersedia di Agri. |
+| [x] | Agri | Jadwal tanam dan WTH tersimpan lokal | ✅ Selesai di kode | Tambah, daftar, hapus jadwal melalui Dexie pada `src/views/AgriModuleView.vue`. |
+| [x] | Agri | Notifikasi lokal saat masa WTH berakhir | ✅ Selesai di kode | Izin harus diberikan, tanggal lampau ditolak, status pengingat ditampilkan, dan notifikasi dibatalkan saat jadwal dihapus. Uji perangkat masih diperlukan. |
+| [x] | Aqua | Catat, tampilkan, hapus kualitas air (pH, suhu, salinitas, DO) | ✅ Selesai di kode | CRUD Dexie dan form di `src/views/AquaModuleView.vue`. Saat database kosong, kode mengisi contoh pengukuran awal; tandai agar tidak disangka data nyata. |
+| [x] | Aqua | Grafik kualitas air offline | ✅ Selesai di kode | Grafik membaca log lokal dan tidak lagi membuat/menggambarkan data contoh saat log kosong. Perlu uji runtime offline. |
+| [x] | Aqua | Kalkulator FCR dan biomassa | ✅ Selesai di kode | Fungsi FCR tersedia di `src/utils/calculators/aquaFcrCalc.js` dan dipakai di tampilan Aqua. |
+| [x] | Aqua | Estimasi pakan harian dan porsi 3x/4x | ✅ Selesai di kode | Total kebutuhan harian dan estimasi porsi per sesi 3 atau 4 kali ditampilkan. |
+| [x] | Aqua | Kalkulasi ADG dari berat dan rentang hari | ✅ Selesai di kode | Formula dan UI hasil tersedia. |
+| [x] | Aqua | Riwayat sampling tersimpan dan grafik pertumbuhan dari riwayat aktual | ✅ Selesai di kode | Sampling tanggal, kolam, dan ABW dapat disimpan/dihapus di Dexie; grafik memakai catatan nyata dan tidak memakai data contoh. |
+| [x] | Livestock | Formulasi pakan Pearson Square | ✅ Selesai di kode | Kalkulator dua bahan, target protein, dan batch di `src/utils/calculators/feedBlenderCalc.js`; UI/preset tersedia. |
+| [x] | Livestock | Catatan IB, estimasi kelahiran Sapi/Kambing | ✅ Selesai di kode | Form, hitung tanggal, simpan/daftar/hapus lokal ditemukan di `src/views/LivestockModuleView.vue`. |
+| [x] | Livestock | Pengingat tanggal perkiraan kelahiran | ✅ Selesai di kode | Izin/status pengingat ditangani service lokal; uji perangkat masih diperlukan. |
+| [x] | Livestock | Jadwal vaksin yang dapat dikelola | ✅ Selesai di kode | Jadwal vaksin dapat ditambah, ditampilkan, dihapus, dan diberi pengingat lokal. |
+| [x] | Library | Pustaka pengetahuan penyakit dan solusi offline | ✅ Selesai di kode | Seed pengetahuan dan herbal dimuat ke IndexedDB; daftar/detail lokal tersedia. |
+| [x] | Library | Cari kata kunci, filter kategori/tag, favorit, resep | ✅ Selesai di kode | UI serta filter/favorit/resep tersedia di `src/views/LibraryView.vue`; cakupan istilah pencarian perlu uji kasus. |
+| [x] | Library | Bagikan panduan/resep | ✅ Selesai di kode | Capacitor Share, Web Share, Clipboard API, dan fallback clipboard browser lama tersedia; uji perangkat masih diperlukan. |
+| [x] | PWA / Offline | Database lokal Dexie untuk profil, log air, jadwal, breeding, pustaka | ✅ Selesai di kode | Skema dan operasi tersedia di `src/services/db.js`; ketahanan/offline belum diuji end-to-end. |
+| [x] | PWA / Offline | PWA dan service worker | ✅ Build berhasil | Manifest, ikon, service worker, dan precache dihasilkan oleh production build. Mode airplane/installability belum diuji di browser. |
+| [x] | Android | Shell Android Capacitor | ✅ Build debug berhasil | `npx cap sync android` dan `./gradlew assembleDebug` berhasil. Instalasi/perilaku pada perangkat fisik belum diuji. |
+| [x] | Data / akun | Ekspor dan impor backup lokal untuk memindahkan data antar perangkat | ✅ Selesai di kode | JSON backup mencakup seluruh tabel lokal, impor mengganti data setelah konfirmasi, dan tidak menggunakan cloud. Perlu uji transfer aktual di dua perangkat. |
+
+**Ringkasan audit:** semua item yang sebelumnya belum ditemukan sudah memiliki implementasi kode, termasuk sampling tersimpan, jadwal vaksin, agenda persisten, dan backup lokal antarperangkat. Fitur-fitur berstatus selesai berarti implementasi ditemukan; bukan jaminan uji lapangan. Production web build berhasil. Uji mode airplane, notifikasi pada perangkat, transfer backup dua perangkat, share native, serta instalasi Android masih memerlukan perangkat/runtime target.
 
 ## Rencana pengembangan
 
@@ -33,6 +71,8 @@ Catat keputusan yang memengaruhi ruang lingkup, perilaku, arsitektur, atau prior
 | Tanggal | Topik | Keputusan / kesimpulan | Status |
 | --- | --- | --- | --- |
 | 2026-12-10 | Pencatatan pengembangan | Membuat dokumen ini sebagai log bersama untuk rencana, keputusan, dan perubahan; belum ada fitur baru yang disepakati. | Disepakati |
+| 2026-12-10 | Checklist fitur | Menambahkan inventaris fitur berdasarkan README dan implementasi sumber; status membedakan bukti kode dari runtime yang belum diuji. | Disepakati |
+| 2026-12-10 | Backup data | Arah fitur adalah ekspor/impor backup lokal untuk perpindahan antar perangkat; sinkronisasi cloud tidak diperlukan karena aplikasi offline-first. | Disepakati |
 
 ## Riwayat perubahan
 
@@ -41,16 +81,19 @@ Isi setelah perubahan kode atau konfigurasi benar-benar dilakukan. Fokus pada da
 | Tanggal | Ringkasan | Area / file | Verifikasi |
 | --- | --- | --- | --- |
 | 2026-12-10 | Mengabaikan keluaran rilis Android lokal agar APK dan metadata build tidak ikut dipublikasikan ke Git. | [.gitignore](./.gitignore) (`android/app/release/`) | Memastikan pola cocok dengan artefak `app-release.apk` dan `output-metadata.json`. |
+| 2026-12-10 | Menambahkan backup/restore JSON lokal, agenda dashboard persisten, CRUD sampling ABW, jadwal vaksin, validasi status pengingat, porsi pakan 3x/4x, dan menghapus data contoh grafik air/pertumbuhan. | `src/services/backupService.js`, `src/services/db.js`, Aqua/Livestock/Dashboard views, chart dan notification services | `npm run build`, `npx cap sync android`, dan `./gradlew assembleDebug` berhasil. Uji runtime belum dilakukan. |
 
 ## Isu, risiko, dan pertanyaan terbuka
 
 - Belum ada isu atau risiko implementasi yang diaudit dalam sesi pencatatan ini.
-- Validasi fitur yang dijelaskan README terhadap implementasi aktual masih perlu dilakukan saat relevan dengan pekerjaan berikutnya.
+- Perlu uji perangkat untuk notifikasi lokal, operasi mode airplane, import/export backup antar perangkat, dan share native.
+- Uji instalasi/perilaku fisik Android dan mode airplane masih belum dilakukan.
 
 ## Cara memperbarui catatan
 
 1. Setiap diskusi yang menghasilkan ide pengembangan menambahkan atau memperbarui baris di **Rencana pengembangan**. Tandai jelas apakah masih usulan atau sudah disepakati.
-2. Saat keputusan dibuat, ringkas di **Riwayat diskusi dan keputusan**; jangan menghapus keputusan lama tanpa mencatat perubahan arahnya.
-3. Setelah pekerjaan benar-benar mengubah aplikasi, catat dampaknya di **Riwayat perubahan** dan hasil verifikasi yang memang dijalankan. Jangan klaim verifikasi yang belum dilakukan.
-4. Perbarui status rencana terkait. Jika pekerjaan tertunda, catat penyebabnya di **Isu, risiko, dan pertanyaan terbuka**.
-5. Gunakan tanggal `YYYY-MM-DD`, ID sederhana (`R-001`, `D-001`, `C-001`) bila daftar mulai bertambah, dan tautan relatif ke file di repositori.
+2. Saat fitur baru disepakati, tambahkan baris di **Checklist fitur** dengan status awal yang sesuai; tandai selesai hanya setelah implementasi tersedia dan status verifikasinya jelas.
+3. Saat keputusan dibuat, ringkas di **Riwayat diskusi dan keputusan**; jangan menghapus keputusan lama tanpa mencatat perubahan arahnya.
+4. Setelah pekerjaan benar-benar mengubah aplikasi, catat dampaknya di **Riwayat perubahan** dan hasil verifikasi yang memang dijalankan. Jangan klaim verifikasi yang belum dilakukan.
+5. Perbarui status rencana terkait. Jika pekerjaan tertunda, catat penyebabnya di **Isu, risiko, dan pertanyaan terbuka**.
+6. Gunakan tanggal `YYYY-MM-DD`, ID sederhana (`R-001`, `D-001`, `C-001`) bila daftar mulai bertambah, dan tautan relatif ke file di repositori.

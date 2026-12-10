@@ -24,18 +24,15 @@ export async function requestNotificationPermission() {
  */
 export async function scheduleNotification({ id, title, body, scheduleDate }) {
   try {
-    // Cek atau minta izin notifikasi
-    await requestNotificationPermission();
+    if (!await requestNotificationPermission()) return false;
 
     const parsedId = Number(id);
     const notifId = !isNaN(parsedId)
       ? Math.floor(Math.abs(parsedId)) % 2147483647
       : Math.floor(Math.random() * 100000);
 
-    let atDate = scheduleDate instanceof Date ? scheduleDate : new Date(scheduleDate || Date.now() + 5000);
-    if (isNaN(atDate.getTime()) || atDate.getTime() <= Date.now()) {
-      atDate = new Date(Date.now() + 5000);
-    }
+    const atDate = scheduleDate instanceof Date ? scheduleDate : new Date(scheduleDate || Date.now() + 5000);
+    if (isNaN(atDate.getTime()) || atDate.getTime() <= Date.now()) return false;
 
     await LocalNotifications.schedule({
       notifications: [
@@ -55,6 +52,18 @@ export async function scheduleNotification({ id, title, body, scheduleDate }) {
     return true;
   } catch (error) {
     console.warn('Fallback: Scheduled notification recorded in browser/Dexie:', error);
+    return false;
+  }
+}
+
+export async function cancelNotification(id) {
+  const parsedId = Number(id);
+  if (!Number.isInteger(parsedId)) return false;
+  try {
+    await LocalNotifications.cancel({ notifications: [{ id: parsedId }] });
+    return true;
+  } catch (error) {
+    console.warn('Unable to cancel local notification:', error);
     return false;
   }
 }

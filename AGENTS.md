@@ -90,6 +90,12 @@ Jika bekerja di sisi *backend* atau logika sistem:
 
 ## 6. Cara Kerja & Respons Agent (Workflow)
 
+### Dokumentasi Pengembangan
+
+* `DEVELOPMENT_LOG.md` adalah catatan hidup untuk menjaga checklist fitur, rencana, dan riwayat perubahan tetap konsisten dengan aplikasi.
+* Setelah perubahan kode yang memengaruhi fitur, perilaku, status implementasi, atau rencana, perbarui bagian terkait di `DEVELOPMENT_LOG.md` pada pekerjaan yang sama. Jangan biarkan checklist atau statusnya usang.
+* Tidak perlu menambahkan entri untuk percakapan biasa yang tidak menghasilkan keputusan atau perubahan proyek. Bedakan usulan, pekerjaan berjalan, dan implementasi yang benar-benar selesai; catat verifikasi hanya jika memang dilakukan.
+
 ### Prinsip Perilaku Kerja
 
 1. **Think Before Acting:** Jangan menebak. Jika instruksi ambigu, ajukan pertanyaan klarifikasi singkat sebelum bertindak.

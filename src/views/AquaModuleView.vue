@@ -250,6 +250,10 @@
                 <span>Porsi 3x Makan:</span>
                 <span class="font-semibold text-slate-700">{{ dailyFeedResult.feedPerMeal3xKg }} kg / sesi</span>
               </div>
+              <div class="flex justify-between text-slate-500">
+                <span>Porsi 4x Makan:</span>
+                <span class="font-semibold text-slate-700">{{ dailyFeedResult.feedPerMeal4xKg }} kg / sesi</span>
+              </div>
             </div>
           </div>
         </div>
@@ -263,10 +267,26 @@
               </div>
               <div>
                 <h3 class="font-bold text-slate-900 text-sm">Kurva Pertumbuhan ABW (Chart Offline)</h3>
-                <p class="text-[11px] text-slate-400">Tren penambahan bobot rata-rata mingguan</p>
+                <p class="text-[11px] text-slate-400">Tren ABW berdasarkan catatan sampling tersimpan</p>
               </div>
             </div>
             <GrowthChart :samples="sampleGrowthData" />
+            <p v-if="sampleGrowthData.length === 0" class="text-xs text-center text-slate-400">Belum ada data sampling. Tambahkan catatan pertama di bawah.</p>
+          </div>
+
+          <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-card space-y-3">
+            <h3 class="font-bold text-slate-900 text-sm">Catat Sampling Pertumbuhan</h3>
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div><label class="label-field">Tanggal sampling</label><input v-model="sampleDate" type="date" class="input-field" /></div>
+              <div><label class="label-field">ABW (gram)</label><input v-model.number="sampleAbw" type="number" min="0.01" step="0.1" class="input-field" /></div>
+              <div class="col-span-2"><label class="label-field">Nama kolam</label><input v-model="samplePond" class="input-field" placeholder="Kolam Utama" /></div>
+            </div>
+            <p v-if="sampleError" class="text-xs text-rose-600">{{ sampleError }}</p>
+            <button class="btn-secondary" @click="saveGrowthSample">Simpan Sampling</button>
+            <div v-for="sample in sampleGrowthData" :key="sample.id" class="flex justify-between items-center border-t pt-2 text-xs">
+              <span>{{ sample.sample_date }} · {{ sample.pond_id }} · {{ sample.abw_gram }} g</span>
+              <button class="btn-danger" @click="removeGrowthSample(sample.id)">Hapus</button>
+            </div>
           </div>
 
           <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-card space-y-4">
@@ -315,7 +335,7 @@ import AppHeader from '@/components/AppHeader.vue';
 import WaterChart from '@/components/charts/WaterChart.vue';
 import GrowthChart from '@/components/charts/GrowthChart.vue';
 import { calculateFCR, calculateDailyFeed, calculateADG } from '@/utils/calculators/aquaFcrCalc';
-import { addWaterLog, getAllWaterLogs, deleteWaterLog } from '@/services/db';
+import { addWaterLog, getAllWaterLogs, deleteWaterLog, addGrowthSample, getAllGrowthSamples, deleteGrowthSample } from '@/services/db';
 import { triggerHapticImpact, triggerHapticSuccess } from '@/utils/haptics';
 
 const selectedSegment = ref('water');
@@ -406,21 +426,7 @@ const waterConditionAdvice = computed(() => waterCondition.value.advice);
 const waterConditionClass = computed(() => waterCondition.value.class);
 
 async function loadWaterLogs() {
-  let logs = await getAllWaterLogs();
-  if (logs.length === 0) {
-    const now = Date.now();
-    const initialSamples = [
-      { ph: 7.2, temp: 28.5, salinity: 15, do_level: 5.2, pond_id: 'Kolam Utama', timestamp: new Date(now - 3 * 86400000).toISOString() },
-      { ph: 7.5, temp: 29.0, salinity: 15, do_level: 4.8, pond_id: 'Kolam Utama', timestamp: new Date(now - 2 * 86400000).toISOString() },
-      { ph: 6.8, temp: 28.2, salinity: 14, do_level: 5.5, pond_id: 'Kolam Utama', timestamp: new Date(now - 1 * 86400000).toISOString() },
-      { ph: 7.4, temp: 29.5, salinity: 15, do_level: 5.1, pond_id: 'Kolam Utama', timestamp: new Date(now).toISOString() }
-    ];
-    for (const sample of initialSamples) {
-      await addWaterLog(sample);
-    }
-    logs = await getAllWaterLogs();
-  }
-  waterLogList.value = logs;
+  waterLogList.value = await getAllWaterLogs();
 }
 
 async function saveWaterLog() {
@@ -464,13 +470,31 @@ const dailyFeedResult = computed(() => {
 });
 
 // Sampling & ADG State
-const sampleGrowthData = ref([
-  { week: 1, abwGram: 2.5 },
-  { week: 2, abwGram: 5.0 },
-  { week: 3, abwGram: 8.5 },
-  { week: 4, abwGram: 12.0 },
-  { week: 5, abwGram: 16.5 }
-]);
+const sampleGrowthData = ref([]);
+const sampleDate = ref(new Date().toISOString().slice(0, 10));
+const sampleAbw = ref(0);
+const samplePond = ref('Kolam Utama');
+const sampleError = ref('');
+
+async function loadGrowthSamples() {
+  sampleGrowthData.value = await getAllGrowthSamples();
+}
+
+async function saveGrowthSample() {
+  if (!sampleDate.value || Number(sampleAbw.value) <= 0 || !samplePond.value.trim()) {
+    sampleError.value = 'Tanggal, nama kolam, dan ABW di atas 0 wajib diisi.';
+    return;
+  }
+  sampleError.value = '';
+  await addGrowthSample({ sample_date: sampleDate.value, abw_gram: Number(sampleAbw.value), pond_id: samplePond.value.trim() });
+  await loadGrowthSamples();
+  await triggerHapticSuccess();
+}
+
+async function removeGrowthSample(id) {
+  await deleteGrowthSample(id);
+  await loadGrowthSamples();
+}
 
 const weightStart = ref(5);
 const weightEnd = ref(15);
@@ -482,5 +506,6 @@ const adgResult = computed(() => {
 
 onMounted(() => {
   loadWaterLogs();
+  loadGrowthSamples();
 });
 </script>
