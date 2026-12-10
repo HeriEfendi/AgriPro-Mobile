@@ -58,7 +58,7 @@ Seluruh fitur kalkulasi, pencatatan log air, kalender tanam/kebuntingan, serta p
 * **CSS Framework**: Tailwind CSS (Kustomisasi palette `agri`, `aqua`, `livestock`)
 * **State Management**: Pinia (Persistensi profil aktif pengguna ke IndexedDB)
 * **Local Database Engine**: IndexedDB wrapped dengan Dexie.js v4.0
-* **Offline Charts**: Chart.js & `vue-chartjs` (Canvas rendering)
+* **Offline Charts**: Apache ECharts & `vue-echarts` (Canvas rendering, modular components, responsive charts)
 * **Native Mobile Bridge**: Capacitor Core v6 (`@capacitor/local-notifications`, `@capacitor/haptics`, `@capacitor/share`)
 * **PWA & Offline Service Worker**: `vite-plugin-pwa` + Workbox (`sw.js`)
 

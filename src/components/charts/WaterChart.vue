@@ -1,104 +1,60 @@
 <template>
-  <div class="w-full bg-white p-3 rounded-xl border border-gray-200 shadow-sm">
-    <div class="h-56">
-      <Line :data="chartData" :options="chartOptions" />
+  <div class="w-full">
+    <EChartView v-if="orderedLogs.length" :option="chartOption" />
+    <div v-else class="h-56 flex items-center justify-center text-xs text-slate-400">
+      Belum ada data kualitas air untuk ditampilkan.
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue';
-import { Line } from 'vue-chartjs';
-import {
-  Chart as ChartJS,
-  Title,
-  Tooltip,
-  Legend,
-  LineElement,
-  LinearScale,
-  PointElement,
-  CategoryScale,
-  Filler
-} from 'chart.js';
+import { computed, defineAsyncComponent } from 'vue';
+import { CHART_COLORS, createAreaGradient, getModernTooltip } from '@/utils/chartThemes';
 
-ChartJS.register(Title, Tooltip, Legend, LineElement, LinearScale, PointElement, CategoryScale, Filler);
+const EChartView = defineAsyncComponent(() => import('./EChartView.vue'));
 
 const props = defineProps({
-  logs: {
-    type: Array,
-    default: () => []
-  }
+  logs: { type: Array, default: () => [] }
 });
 
-const chartData = computed(() => {
-  // Chronological order: oldest to newest for time-series display
-  const orderedLogs = [...props.logs].reverse();
+const orderedLogs = computed(() => [...props.logs].sort((a, b) =>
+  new Date(a.timestamp || a.date).getTime() - new Date(b.timestamp || b.date).getTime()
+));
 
-  const labels = orderedLogs.length ? orderedLogs.map((l, idx) => {
-    if (l.date) return l.date;
-    if (l.timestamp) {
-      const d = new Date(l.timestamp);
-      if (!isNaN(d.getTime())) {
-        const day = d.getDate();
-        const mon = d.getMonth() + 1;
-        const hr = d.getHours().toString().padStart(2, '0');
-        const min = d.getMinutes().toString().padStart(2, '0');
-        return `${day}/${mon} ${hr}:${min}`;
-      }
-    }
-    return `Log ${idx + 1}`;
-  }) : [];
-
-  const phData = orderedLogs.map(l => l.ph);
-  const tempData = orderedLogs.map(l => l.temp);
-  const doData = orderedLogs.map(l => l.do_level);
-
+const chartOption = computed(() => {
+  const logs = orderedLogs.value;
   return {
-    labels,
-    datasets: [
-      {
-        label: 'pH Air',
-        data: phData,
-        borderColor: '#0284c7',
-        backgroundColor: 'rgba(2, 132, 199, 0.1)',
-        fill: false,
-        tension: 0.3
-      },
-      {
-        label: 'Suhu (°C)',
-        data: tempData,
-        borderColor: '#f59e0b',
-        backgroundColor: 'rgba(245, 158, 11, 0.1)',
-        fill: false,
-        tension: 0.3
-      },
-      {
-        label: 'DO (mg/L)',
-        data: doData,
-        borderColor: '#16a34a',
-        backgroundColor: 'rgba(22, 163, 74, 0.1)',
-        fill: false,
-        tension: 0.3
-      }
+    animationDuration: 500,
+    color: [CHART_COLORS.blue, CHART_COLORS.amber, CHART_COLORS.emerald],
+    tooltip: getModernTooltip(),
+    legend: {
+      top: 4,
+      itemWidth: 10,
+      itemHeight: 7,
+      textStyle: { color: '#64748b', fontSize: 10 }
+    },
+    grid: { top: 38, left: 38, right: 58, bottom: 24, containLabel: true },
+    xAxis: {
+      type: 'category',
+      boundaryGap: false,
+      data: logs.map(log => {
+        const date = new Date(log.timestamp || log.date);
+        return Number.isNaN(date.getTime()) ? '—' : `${date.getDate()}/${date.getMonth() + 1}`;
+      }),
+      axisTick: { show: false },
+      axisLine: { lineStyle: { color: '#e2e8f0' } },
+      axisLabel: { color: '#94a3b8', fontSize: 9, hideOverlap: true }
+    },
+    yAxis: [
+      { type: 'value', name: 'pH', min: 0, max: 14, nameTextStyle: { color: CHART_COLORS.blue, fontSize: 9 }, axisLabel: { color: '#94a3b8', fontSize: 9 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
+      { type: 'value', name: '°C', position: 'right', min: 0, max: 50, nameTextStyle: { color: CHART_COLORS.amber, fontSize: 9 }, axisLabel: { color: '#94a3b8', fontSize: 9 }, splitLine: { show: false } },
+      { type: 'value', name: 'DO', position: 'right', offset: 34, min: 0, max: 15, nameTextStyle: { color: CHART_COLORS.emerald, fontSize: 9 }, axisLabel: { show: false }, splitLine: { show: false } }
+    ],
+    series: [
+      { name: 'pH Air', type: 'line', yAxisIndex: 0, smooth: 0.35, showSymbol: true, symbolSize: 6, lineStyle: { width: 3 }, itemStyle: { borderColor: '#fff', borderWidth: 2 }, areaStyle: { color: createAreaGradient(CHART_COLORS.blue) }, data: logs.map(log => log.ph) },
+      { name: 'Suhu (°C)', type: 'line', yAxisIndex: 1, smooth: 0.35, showSymbol: true, symbolSize: 5, lineStyle: { width: 2 }, itemStyle: { borderColor: '#fff', borderWidth: 2 }, areaStyle: { color: createAreaGradient(CHART_COLORS.amber, 0.12, 0) }, data: logs.map(log => log.temp) },
+      { name: 'DO (mg/L)', type: 'line', yAxisIndex: 2, smooth: 0.35, showSymbol: true, symbolSize: 5, lineStyle: { width: 2 }, itemStyle: { borderColor: '#fff', borderWidth: 2 }, areaStyle: { color: createAreaGradient(CHART_COLORS.emerald, 0.12, 0) }, data: logs.map(log => log.do_level) }
     ]
   };
 });
-
-const chartOptions = {
-  responsive: true,
-  maintainAspectRatio: false,
-  plugins: {
-    legend: {
-      position: 'top',
-      labels: {
-        font: { size: 11 }
-      }
-    }
-  },
-  scales: {
-    y: {
-      beginAtZero: false
-    }
-  }
-};
 </script>

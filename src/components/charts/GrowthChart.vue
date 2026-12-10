@@ -1,62 +1,58 @@
 <template>
-  <div class="w-full bg-white p-3 rounded-xl border border-gray-200 shadow-sm">
-    <div class="h-56">
-      <Line :data="chartData" :options="chartOptions" />
+  <div class="w-full">
+    <EChartView v-if="samples.length" :option="chartOption" />
+    <div v-else class="h-56 flex items-center justify-center text-xs text-slate-400">
+      Belum ada data sampling untuk ditampilkan.
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue';
-import { Line } from 'vue-chartjs';
-import {
-  Chart as ChartJS,
-  Title,
-  Tooltip,
-  Legend,
-  LineElement,
-  LinearScale,
-  PointElement,
-  CategoryScale,
-  Filler
-} from 'chart.js';
+import { computed, defineAsyncComponent } from 'vue';
+import { CHART_COLORS, createAreaGradient, getModernTooltip } from '@/utils/chartThemes';
 
-ChartJS.register(Title, Tooltip, Legend, LineElement, LinearScale, PointElement, CategoryScale, Filler);
+const EChartView = defineAsyncComponent(() => import('./EChartView.vue'));
 
 const props = defineProps({
-  samples: {
-    type: Array,
-    default: () => []
-  }
+  samples: { type: Array, default: () => [] }
 });
 
-const chartData = computed(() => {
-  const labels = props.samples.map(s => s.sample_date || `Minggu ${s.week || 1}`);
-  const abwData = props.samples.map(s => s.abw_gram ?? s.abwGram);
-
+const chartOption = computed(() => {
+  const samples = [...props.samples].sort((a, b) =>
+    String(a.sample_date || '').localeCompare(String(b.sample_date || ''))
+  );
   return {
-    labels,
-    datasets: [
-      {
-        label: 'Berat Rata-Rata ABW (gram)',
-        data: abwData,
-        borderColor: '#16a34a',
-        backgroundColor: 'rgba(22, 163, 74, 0.2)',
-        fill: true,
-        tension: 0.4
-      }
-    ]
+    animationDuration: 500,
+    color: [CHART_COLORS.emerald],
+    tooltip: getModernTooltip(),
+    grid: { top: 26, left: 42, right: 18, bottom: 28, containLabel: true },
+    xAxis: {
+      type: 'category',
+      boundaryGap: false,
+      data: samples.map(sample => sample.sample_date || `Minggu ${sample.week || 1}`),
+      axisTick: { show: false },
+      axisLine: { lineStyle: { color: '#e2e8f0' } },
+      axisLabel: { color: '#94a3b8', fontSize: 9, hideOverlap: true }
+    },
+    yAxis: {
+      type: 'value',
+      name: 'ABW (g)',
+      nameTextStyle: { color: '#64748b', fontSize: 10 },
+      axisLabel: { color: '#94a3b8', fontSize: 9 },
+      splitLine: { lineStyle: { color: '#f1f5f9' } }
+    },
+    series: [{
+      name: 'Berat Rata-Rata ABW (gram)',
+      type: 'line',
+      smooth: 0.35,
+      showSymbol: true,
+      symbol: 'circle',
+      symbolSize: 7,
+      lineStyle: { width: 3, color: CHART_COLORS.emerald },
+      itemStyle: { color: CHART_COLORS.emerald, borderColor: '#fff', borderWidth: 2 },
+      areaStyle: { color: createAreaGradient(CHART_COLORS.emerald, 0.35, 0.02) },
+      data: samples.map(sample => sample.abw_gram ?? sample.abwGram)
+    }]
   };
 });
-
-const chartOptions = {
-  responsive: true,
-  maintainAspectRatio: false,
-  plugins: {
-    legend: {
-      position: 'top',
-      labels: { font: { size: 11 } }
-    }
-  }
-};
 </script>
