@@ -53,8 +53,11 @@ Daftar ini merangkum fitur README dan fitur nyata yang ditemukan di kode. Gunaka
 | [x] | PWA / Offline | PWA dan service worker | ✅ Build berhasil | Manifest, ikon, service worker, dan precache dihasilkan oleh production build. Mode airplane/installability belum diuji di browser. |
 | [x] | Android | Shell Android Capacitor | ✅ Build debug berhasil | `npx cap sync android` dan `./gradlew assembleDebug` berhasil. Instalasi/perilaku pada perangkat fisik belum diuji. |
 | [x] | Data / akun | Ekspor dan impor backup lokal untuk memindahkan data antar perangkat | ✅ Selesai di kode | JSON backup mencakup seluruh tabel lokal, impor mengganti data setelah konfirmasi, dan tidak menggunakan cloud. Perlu uji transfer aktual di dua perangkat. |
+| [x] | Operasional Agri | Siklus tanam, catatan tanam/pupuk/obat/irigasi/panen/biaya, dan pengingat | ✅ Selesai di kode | Dicatat terpisah per siklus pertanian di tab Operasional; pengingat tanggal bersifat opsional. |
+| [x] | Operasional Aqua | Siklus tebar, catatan tebar/pakan/obat/perawatan air/panen/biaya, dan pengingat | ✅ Selesai di kode | Data siklus tambak terpisah dari Agri dan Livestock; kuantitas memiliki satuan. |
+| [x] | Operasional Livestock | Siklus pemeliharaan, catatan pakan/obat/produksi/panen/biaya, dan pengingat | ✅ Selesai di kode | Data operasional per kelompok/kandang terpisah; pengingat memakai notifikasi lokal. |
 
-**Ringkasan audit:** semua item yang sebelumnya belum ditemukan sudah memiliki implementasi kode, termasuk sampling tersimpan, jadwal vaksin, agenda persisten, dan backup lokal antarperangkat. Fitur-fitur berstatus selesai berarti implementasi ditemukan; bukan jaminan uji lapangan. Production web build berhasil. Uji mode airplane, notifikasi pada perangkat, transfer backup dua perangkat, share native, serta instalasi Android masih memerlukan perangkat/runtime target.
+**Ringkasan audit:** fitur operasional harian kini dicatat di tiap sektor lewat panel yang sama dengan kategori berbeda dan penyimpanan terpisah. Siklus dapat ditutup tanpa menghapus riwayat; setiap catatan mendukung kuantitas, biaya, dan pengingat opsional. Build web dan Android berhasil. Uji lapangan, notifikasi di perangkat, mode airplane, dan perpindahan backup masih memerlukan runtime/perangkat target.
 
 ## Rencana pengembangan
 
@@ -62,7 +65,7 @@ Status yang disarankan: `Usulan`, `Disepakati`, `Berjalan`, `Terblokir`, `Selesa
 
 | ID | Rencana | Alasan / hasil yang diharapkan | Status | Prioritas | Target / dependensi |
 | --- | --- | --- | --- | --- | --- |
-| — | Belum ada rencana yang dikonfirmasi | Tambahkan baris ketika diskusi menetapkan rencana. | — | — | — |
+| R-001 | Operasional harian terfokus per sektor | Menyimpan siklus dan kegiatan harian tanpa mencampur konteks Agri, Aqua, dan Livestock. | Selesai (MVP) | Tinggi | Fondasi siklus, catatan, biaya, hasil, dan pengingat lokal tersedia. |
 
 ## Riwayat diskusi dan keputusan
 
@@ -73,6 +76,7 @@ Catat keputusan yang memengaruhi ruang lingkup, perilaku, arsitektur, atau prior
 | 2026-12-10 | Pencatatan pengembangan | Membuat dokumen ini sebagai log bersama untuk rencana, keputusan, dan perubahan; belum ada fitur baru yang disepakati. | Disepakati |
 | 2026-12-10 | Checklist fitur | Menambahkan inventaris fitur berdasarkan README dan implementasi sumber; status membedakan bukti kode dari runtime yang belum diuji. | Disepakati |
 | 2026-12-10 | Backup data | Arah fitur adalah ekspor/impor backup lokal untuk perpindahan antar perangkat; sinkronisasi cloud tidak diperlukan karena aplikasi offline-first. | Disepakati |
+| 2026-12-10 | Farm Operations | Pencatatan operasional dibuat per sektor dengan kategori dan siklus khusus; bukan satu daftar transaksi lintas sektor. | Disepakati |
 
 ## Riwayat perubahan
 
@@ -82,6 +86,7 @@ Isi setelah perubahan kode atau konfigurasi benar-benar dilakukan. Fokus pada da
 | --- | --- | --- | --- |
 | 2026-12-10 | Mengabaikan keluaran rilis Android lokal agar APK dan metadata build tidak ikut dipublikasikan ke Git. | [.gitignore](./.gitignore) (`android/app/release/`) | Memastikan pola cocok dengan artefak `app-release.apk` dan `output-metadata.json`. |
 | 2026-12-10 | Menambahkan backup/restore JSON lokal, agenda dashboard persisten, CRUD sampling ABW, jadwal vaksin, validasi status pengingat, porsi pakan 3x/4x, dan menghapus data contoh grafik air/pertumbuhan. | `src/services/backupService.js`, `src/services/db.js`, Aqua/Livestock/Dashboard views, chart dan notification services | `npm run build`, `npx cap sync android`, dan `./gradlew assembleDebug` berhasil. Uji runtime belum dilakukan. |
+| 2026-12-10 | Menambahkan siklus operasional dan catatan aktivitas per sektor dengan kategori sektoral, kuantitas/satuan, biaya, rekap hasil panen, penutupan siklus, dan pengingat lokal. | `src/constants/operations.js`, `src/services/operationsService.js`, `src/composables/useSectorOperations.js`, `src/components/operations/SectorOperationsPanel.vue`, tiga modul sektor, skema Dexie v4 dan backup | `npm run build`, `npx cap sync android`, `./gradlew assembleDebug`, `git diff --check` berhasil. Uji penggunaan perangkat belum dilakukan. |
 
 ## Isu, risiko, dan pertanyaan terbuka
 

@@ -4,8 +4,9 @@ export function createFarmCycle(cycle) {
   return db.farm_cycles.add({ status: 'active', created_at: new Date().toISOString(), ...cycle });
 }
 
-export function getFarmCycles(sector) {
-  return db.farm_cycles.where('sector').equals(sector).toArray();
+export async function getFarmCycles(sector) {
+  const cycles = await db.farm_cycles.where('sector').equals(sector).toArray();
+  return cycles.sort((a, b) => b.start_date.localeCompare(a.start_date));
 }
 
 export function finishFarmCycle(id) {
@@ -16,8 +17,9 @@ export function createOperationEntry(entry) {
   return db.operation_logs.add({ created_at: new Date().toISOString(), ...entry });
 }
 
-export function getCycleOperationEntries(sector, cycleId) {
-  return db.operation_logs.where('[sector+cycle_id]').equals([sector, Number(cycleId)]).reverse().sortBy('entry_date');
+export async function getCycleOperationEntries(sector, cycleId) {
+  const entries = await db.operation_logs.where('[sector+cycle_id]').equals([sector, Number(cycleId)]).toArray();
+  return entries.sort((a, b) => b.entry_date.localeCompare(a.entry_date) || b.id - a.id);
 }
 
 export function deleteOperationEntry(id) {

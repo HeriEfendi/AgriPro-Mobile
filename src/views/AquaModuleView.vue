@@ -15,6 +15,9 @@
           <ion-segment-button value="sampling">
             <ion-label class="text-xs font-bold">Sampling ADG</ion-label>
           </ion-segment-button>
+          <ion-segment-button value="operations">
+            <ion-label class="text-xs font-bold">Operasional</ion-label>
+          </ion-segment-button>
         </ion-segment>
 
         <!-- Segment 1: Log Kualitas Air & Chart.js Offline -->
@@ -259,7 +262,7 @@
         </div>
 
         <!-- Segment 3: Sampling Growth Tracker -->
-        <div v-else class="space-y-4">
+        <div v-else-if="selectedSegment === 'sampling'" class="space-y-4">
           <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-card space-y-3">
             <div class="flex items-center gap-2.5 mb-1">
               <div class="w-10 h-10 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center text-xl">
@@ -322,6 +325,8 @@
           </div>
         </div>
 
+        <SectorOperationsPanel v-else sector="aqua" />
+
       </div>
     </ion-content>
   </ion-page>
@@ -331,6 +336,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { IonPage, IonContent, IonSegment, IonSegmentButton, IonLabel } from '@ionic/vue';
 import AppHeader from '@/components/AppHeader.vue';
+import SectorOperationsPanel from '@/components/operations/SectorOperationsPanel.vue';
 
 import WaterChart from '@/components/charts/WaterChart.vue';
 import GrowthChart from '@/components/charts/GrowthChart.vue';

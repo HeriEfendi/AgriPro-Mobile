@@ -15,6 +15,9 @@
           <ion-segment-button value="vaccine">
             <ion-label class="text-xs font-bold">Jadwal Vaksin</ion-label>
           </ion-segment-button>
+          <ion-segment-button value="operations">
+            <ion-label class="text-xs font-bold">Operasional</ion-label>
+          </ion-segment-button>
         </ion-segment>
 
         <!-- Segment 1: Feed Blender (Pearson Square Formulasi Ransum) -->
@@ -182,7 +185,7 @@
           </div>
         </div>
 
-        <div v-else class="space-y-4">
+        <div v-else-if="selectedSegment === 'vaccine'" class="space-y-4">
           <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-card space-y-4">
             <h3 class="font-bold text-slate-900 text-sm">Tambah Jadwal Vaksin</h3>
             <div class="grid grid-cols-2 gap-3 text-xs">
@@ -206,6 +209,8 @@
           </div>
         </div>
 
+        <SectorOperationsPanel v-else sector="livestock" />
+
       </div>
     </ion-content>
   </ion-page>
@@ -215,6 +220,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { IonPage, IonContent, IonSegment, IonSegmentButton, IonLabel } from '@ionic/vue';
 import AppHeader from '@/components/AppHeader.vue';
+import SectorOperationsPanel from '@/components/operations/SectorOperationsPanel.vue';
 
 import { calculatePearsonSquare } from '@/utils/calculators/feedBlenderCalc';
 import { addBreedingLog, getAllBreedingLogs, deleteBreedingLog, addVaccineSchedule, getAllVaccineSchedules, deleteVaccineSchedule } from '@/services/db';

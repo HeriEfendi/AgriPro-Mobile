@@ -36,7 +36,7 @@ export function useSectorOperations(sector) {
     .reduce((sum, entry) => sum + Number(entry.quantity || 0), 0));
 
   async function loadCycles() {
-    cycles.value = (await getFarmCycles(sector)).sort((a, b) => b.start_date.localeCompare(a.start_date));
+    cycles.value = await getFarmCycles(sector);
     if (!activeCycleId.value || !cycles.value.some(cycle => cycle.id === Number(activeCycleId.value))) {
       activeCycleId.value = String(cycles.value.find(cycle => cycle.status === 'active')?.id || cycles.value[0]?.id || '');
     }
@@ -95,9 +95,10 @@ export function useSectorOperations(sector) {
       cost: cost.value === '' ? 0 : Number(cost.value),
       reminder_date: reminderDate.value || null
     });
+    let reminderScheduled = null;
     if (reminderDate.value) {
       const [year, month, day] = reminderDate.value.split('-').map(Number);
-      await scheduleNotification({
+      reminderScheduled = await scheduleNotification({
         id: id + NOTIFICATION_ID_OFFSET,
         title: `Pengingat ${config.title}`,
         body: description.value.trim(),
@@ -109,7 +110,9 @@ export function useSectorOperations(sector) {
     cost.value = '';
     reminderDate.value = '';
     error.value = '';
-    message.value = 'Catatan harian berhasil disimpan.';
+    message.value = reminderScheduled === false
+      ? 'Catatan tersimpan, tetapi pengingat tidak aktif. Periksa izin dan tanggal pengingat.'
+      : 'Catatan harian berhasil disimpan.';
     await loadEntries();
   }
 

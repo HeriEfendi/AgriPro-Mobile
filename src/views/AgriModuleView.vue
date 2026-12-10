@@ -15,6 +15,9 @@
           <ion-segment-button value="calendar">
             <ion-label class="text-xs font-bold">Jadwal Tanam</ion-label>
           </ion-segment-button>
+          <ion-segment-button value="operations">
+            <ion-label class="text-xs font-bold">Operasional</ion-label>
+          </ion-segment-button>
         </ion-segment>
 
         <!-- Segment 1: AgriMix Tangki Semprot -->
@@ -194,7 +197,7 @@
         </div>
 
         <!-- Segment 3: Kalender Tanam & WTH Notifikasi -->
-        <div v-else class="space-y-4">
+        <div v-else-if="selectedSegment === 'calendar'" class="space-y-4">
           <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-card space-y-4">
             <div class="flex items-center gap-2.5">
               <div class="w-10 h-10 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl">
@@ -260,6 +263,8 @@
           </div>
         </div>
 
+        <SectorOperationsPanel v-else sector="agri" />
+
       </div>
     </ion-content>
   </ion-page>
@@ -269,6 +274,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { IonPage, IonContent, IonSegment, IonSegmentButton, IonLabel } from '@ionic/vue';
 import AppHeader from '@/components/AppHeader.vue';
+import SectorOperationsPanel from '@/components/operations/SectorOperationsPanel.vue';
 
 import { calculateTankDose, calculatePlantPopulation, checkChemicalCompatibility } from '@/utils/calculators/agriMixCalc';
 import { addCropSchedule, getAllCropSchedules, deleteCropSchedule } from '@/services/db';

@@ -1,7 +1,7 @@
 import { db } from './db';
 
 const BACKUP_FORMAT = 'agripro-local-backup';
-const BACKUP_VERSION = 1;
+const BACKUP_VERSION = 2;
 const TABLES = [
   'profiles',
   'water_logs',
@@ -10,7 +10,9 @@ const TABLES = [
   'offline_knowledge',
   'growth_samples',
   'vaccine_schedules',
-  'dashboard_tasks'
+  'dashboard_tasks',
+  'farm_cycles',
+  'operation_logs'
 ];
 
 export async function createLocalBackup() {
@@ -25,14 +27,16 @@ export async function createLocalBackup() {
 }
 
 export async function restoreLocalBackup(backup) {
-  if (backup?.format !== BACKUP_FORMAT || !backup.tables || !TABLES.every(name => Array.isArray(backup.tables[name]))) {
+  if (backup?.format !== BACKUP_FORMAT || !backup.tables || backup.version > BACKUP_VERSION ||
+    !TABLES.every(name => backup.tables[name] === undefined || Array.isArray(backup.tables[name]))) {
     throw new Error('File bukan backup AgriPro yang valid atau formatnya tidak lengkap.');
   }
 
   await db.transaction('rw', TABLES.map(name => db[name]), async () => {
     for (const name of TABLES) {
       await db[name].clear();
-      if (backup.tables[name].length) await db[name].bulkPut(backup.tables[name]);
+      const rows = backup.tables[name] || [];
+      if (rows.length) await db[name].bulkPut(rows);
     }
   });
 }
